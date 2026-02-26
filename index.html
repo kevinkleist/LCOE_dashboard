@@ -22,17 +22,20 @@
             --font-ar: 'Cairo', sans-serif;
         }
 
+        /* Updated body for embedding:
+          Removed padding, set height/width to 100 viewport units, 
+          and removed flex-centering so the container can stretch.
+        */
         body {
             font-family: var(--font-en);
             background-color: var(--bg-color);
             color: var(--text-main);
             margin: 0;
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            transition: all 0.3s ease;
+            padding: 0; 
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden; /* Prevents double scrollbars in iframes */
+            box-sizing: border-box;
         }
 
         /* Arabic Language Override */
@@ -40,20 +43,25 @@
             font-family: var(--font-ar);
         }
 
+        /* Updated container: 
+          Removed max-width, set to 100% height/width, 
+          and made it a flex column to push the chart to fill remaining space.
+        */
         .dashboard-container {
             background-color: var(--card-bg);
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
             width: 100%;
-            max-width: 1100px;
-            padding: 30px;
+            height: 100%;
+            padding: 24px;
             box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
         }
 
         .header {
-            margin-bottom: 24px;
+            margin-bottom: 20px;
             padding-bottom: 16px;
             border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0; /* Prevents the header from squishing */
         }
 
         .titles h1 {
@@ -69,17 +77,21 @@
             color: var(--text-muted);
         }
 
+        /* Updated chart container: 
+          Uses flex-grow to take up all available vertical space 
+          left over by the header. min-height: 0 is required for Chart.js.
+        */
         .chart-container {
             position: relative;
-            height: 500px;
+            flex-grow: 1;
+            min-height: 0; 
             width: 100%;
         }
 
-        /* Responsive adjustments */
-        @media (max-width: 768px) {
-            .chart-container {
-                height: 400px;
-            }
+        /* Responsive adjustments for very small embed widgets */
+        @media (max-width: 600px) {
+            .titles h1 { font-size: 20px; }
+            .dashboard-container { padding: 16px; }
         }
     </style>
 </head>
@@ -149,14 +161,14 @@
         const years = ["2009", "2011", "2013", "2015", "2017", "2019", "2021", "2023", "2025"];
         
         const datasetValues = {
-            nuclear: [120, 95, 105, 115, 145, 155, 165, 180, 190],      // Upward trend
-            gasPeaker: [275, 225, 205, 190, 180, 175, 175, 165, 160],   // Slow downward trend
-            thermalSolar: [165, 160, 145, 150, 140, 140, null, null, null], // No recent data
-            coal: [110, 110, 105, 105, 100, 110, 110, 115, 118],        // Slight upward tick
-            geothermal: [75, 105, 115, 100, 95, 90, 75, 80, 80],        // Stabilizing
-            naturalGas: [80, 80, 75, 65, 60, 55, 60, 70, 75],           // Slight upward tick
-            solarPanels: [360, 160, 105, 65, 50, 40, 40, 60, 55],       // Post-2023 stabilization
-            wind: [135, 70, 70, 55, 45, 40, 35, 50, 45]                 // Post-2023 stabilization
+            nuclear: [120, 95, 105, 115, 145, 155, 165, 180, 190],      
+            gasPeaker: [275, 225, 205, 190, 180, 175, 175, 165, 160],   
+            thermalSolar: [165, 160, 145, 150, 140, 140, null, null, null], 
+            coal: [110, 110, 105, 105, 100, 110, 110, 115, 118],        
+            geothermal: [75, 105, 115, 100, 95, 90, 75, 80, 80],        
+            naturalGas: [80, 80, 75, 65, 60, 55, 60, 70, 75],           
+            solarPanels: [360, 160, 105, 65, 50, 40, 40, 60, 55],       
+            wind: [135, 70, 70, 55, 45, 40, 35, 50, 45]                 
         };
 
         // Modern Color Palette
