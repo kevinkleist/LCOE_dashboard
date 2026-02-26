@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LCOE Dashboard</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #f4f7f9;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --font-en: 'Inter', sans-serif;
+            --font-ar: 'Cairo', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-en);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            transition: all 0.3s ease;
+        }
+
+        /* Arabic Language Override */
+        body[dir="rtl"] {
+            font-family: var(--font-ar);
+        }
+
+        .dashboard-container {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 1100px;
+            padding: 30px;
+            box-sizing: border-box;
+        }
+
+        .header {
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .titles h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .titles p {
+            margin: 8px 0 0 0;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 500px;
+            width: 100%;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <div class="header">
+            <div class="titles">
+                <h1 id="main-title">Historical Levelized Cost of Energy (LCOE)</h1>
+                <p id="sub-title">Data representing estimated LCOE per megawatt-hour (2009-2025)</p>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <canvas id="lcoeChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // --- Translation Dictionary ---
+        const i18n = {
+            en: {
+                title: "Historical Levelized Cost of Energy (LCOE)",
+                subtitle: "Data representing estimated LCOE per megawatt-hour (2009-2025)",
+                yAxis: "LCOE per Megawatt-hour ($)",
+                xAxis: "Year",
+                labels: {
+                    nuclear: "Nuclear",
+                    gasPeaker: "Gas (peaker)",
+                    thermalSolar: "Thermal Solar",
+                    coal: "Coal",
+                    geothermal: "Geothermal",
+                    naturalGas: "Natural Gas",
+                    solarPanels: "Solar Panels",
+                    wind: "Wind"
+                }
+            },
+            ar: {
+                title: "التكلفة المستوية التاريخية للطاقة (LCOE)",
+                subtitle: "تمثل البيانات التكلفة المستوية للطاقة لكل ميجاوات/ساعة (2009-2025)",
+                yAxis: "التكلفة المستوية للطاقة لكل ميجاوات/ساعة (دولار)",
+                xAxis: "السنة",
+                labels: {
+                    nuclear: "طاقة نووية",
+                    gasPeaker: "غاز (وقت الذروة)",
+                    thermalSolar: "طاقة شمسية حرارية",
+                    coal: "فحم",
+                    geothermal: "طاقة حرارية أرضية",
+                    naturalGas: "غاز طبيعي",
+                    solarPanels: "ألواح شمسية",
+                    wind: "رياح"
+                }
+            }
+        };
+
+        // --- Auto-Detect Browser Language ---
+        const userLang = navigator.language || navigator.userLanguage;
+        const currentLang = userLang.toLowerCase().startsWith('ar') ? 'ar' : 'en';
+
+        // Apply Language to DOM
+        document.documentElement.setAttribute('lang', currentLang);
+        document.body.setAttribute('dir', currentLang === 'ar' ? 'rtl' : 'ltr');
+        document.getElementById('main-title').innerText = i18n[currentLang].title;
+        document.getElementById('sub-title').innerText = i18n[currentLang].subtitle;
+
+        // --- Data Setup (Extended to 2025 based on trends) ---
+        const years = ["2009", "2011", "2013", "2015", "2017", "2019", "2021", "2023", "2025"];
+        
+        const datasetValues = {
+            nuclear: [120, 95, 105, 115, 145, 155, 165, 180, 190],      // Upward trend
+            gasPeaker: [275, 225, 205, 190, 180, 175, 175, 165, 160],   // Slow downward trend
+            thermalSolar: [165, 160, 145, 150, 140, 140, null, null, null], // No recent data
+            coal: [110, 110, 105, 105, 100, 110, 110, 115, 118],        // Slight upward tick
+            geothermal: [75, 105, 115, 100, 95, 90, 75, 80, 80],        // Stabilizing
+            naturalGas: [80, 80, 75, 65, 60, 55, 60, 70, 75],           // Slight upward tick
+            solarPanels: [360, 160, 105, 65, 50, 40, 40, 60, 55],       // Post-2023 stabilization
+            wind: [135, 70, 70, 55, 45, 40, 35, 50, 45]                 // Post-2023 stabilization
+        };
+
+        // Modern Color Palette
+        const colors = {
+            nuclear: "#059669",      
+            gasPeaker: "#4B5563",    
+            thermalSolar: "#F97316", 
+            coal: "#78350F",         
+            geothermal: "#DC2626",   
+            naturalGas: "#9CA3AF",   
+            solarPanels: "#FBBF24",  
+            wind: "#06B6D4"          
+        };
+
+        // --- Chart Configuration ---
+        const ctx = document.getElementById('lcoeChart').getContext('2d');
+        
+        function generateDatasets(lang) {
+            const t = i18n[lang].labels;
+            return [
+                { label: t.nuclear, data: datasetValues.nuclear, borderColor: colors.nuclear, backgroundColor: colors.nuclear },
+                { label: t.gasPeaker, data: datasetValues.gasPeaker, borderColor: colors.gasPeaker, backgroundColor: colors.gasPeaker },
+                { label: t.thermalSolar, data: datasetValues.thermalSolar, borderColor: colors.thermalSolar, backgroundColor: colors.thermalSolar },
+                { label: t.coal, data: datasetValues.coal, borderColor: colors.coal, backgroundColor: colors.coal },
+                { label: t.geothermal, data: datasetValues.geothermal, borderColor: colors.geothermal, backgroundColor: colors.geothermal },
+                { label: t.naturalGas, data: datasetValues.naturalGas, borderColor: colors.naturalGas, backgroundColor: colors.naturalGas },
+                { label: t.solarPanels, data: datasetValues.solarPanels, borderColor: colors.solarPanels, backgroundColor: colors.solarPanels },
+                { label: t.wind, data: datasetValues.wind, borderColor: colors.wind, backgroundColor: colors.wind }
+            ].map(ds => ({
+                ...ds,
+                borderWidth: 3,
+                tension: 0.3, 
+                pointRadius: 3,
+                pointHoverRadius: 7,
+                spanGaps: true
+            }));
+        }
+
+        const fontFamily = currentLang === 'ar' ? "'Cairo', sans-serif" : "'Inter', sans-serif";
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: years,
+                datasets: generateDatasets(currentLang)
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 20,
+                            font: { family: fontFamily, size: 13 }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                        titleColor: '#1f2937',
+                        bodyColor: '#4b5563',
+                        borderColor: '#e5e7eb',
+                        borderWidth: 1,
+                        padding: 12,
+                        boxPadding: 6,
+                        usePointStyle: true,
+                        titleFont: { family: fontFamily },
+                        bodyFont: { family: fontFamily },
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) { label += ': '; }
+                                if (context.parsed.y !== null) {
+                                    label += '$' + context.parsed.y;
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: i18n[currentLang].xAxis, font: { family: fontFamily, weight: 'bold' } },
+                        grid: { display: false }
+                    },
+                    y: {
+                        title: { display: true, text: i18n[currentLang].yAxis, font: { family: fontFamily, weight: 'bold' } },
+                        grid: { color: '#f3f4f6' },
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
